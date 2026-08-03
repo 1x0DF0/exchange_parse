@@ -1,0 +1,60 @@
+# Project history
+
+Decision and setup log. Newest entries at the bottom.
+
+---
+
+## 2026-07-31 — Project scaffold
+
+- Created Visual Studio solution `exchange_parse` (`.slnx` + `.vcxproj`).
+- Stub entry points in `main.cpp`: `feed_handler`, `order_book`, `basic_strat`, `risk`, `position`.
+- Dropped sample NASDAQ ITCH CSV + JSON under `exchange_parse/market data/` for offline parse experiments.
+
+## 2026-08-03 — Wrong approach: hand-vendored headers
+
+- Copied only public headers from [databento-cpp](https://github.com/databento/databento-cpp) into `exchange_parse/include/databento/`.
+- Wired `AdditionalIncludeDirectories` → `$(ProjectDir)include` on the `.vcxproj`.
+- Added stub `version.hpp` / `system.hpp` (normally CMake-generated).
+- **Why this fails as a client:**
+  - No `src/*.cpp` → nothing to link (`LiveThreaded`, etc. unresolved).
+  - Missing third-party headers: `date/date.h`, `httplib.h`, `nlohmann/json.hpp`.
+  - Missing system libs: OpenSSL 3, zstd.
+  - Headers will drift from the library version.
+
+## 2026-08-03 — Decision: Option A — CMake FetchContent
+
+- **Chosen integration:** official CMake `FetchContent` of `databento-cpp` (`GIT_TAG main`).
+- **Rejected:** pure `.vcxproj` include-path + hand-copied headers (incomplete, unmaintainable).
+- **Also rejected for now:** build/install system-wide `databento` then `find_package` (heavier; fine later if shared across repos).
+- Root `CMakeLists.txt` owns the build; links `databento::databento`.
+- Hand-vendored `exchange_parse/include/databento/` **removed** — FetchContent supplies includes.
+- MSBuild `.vcxproj` left in tree as legacy; **CMake is source of truth**. Open folder / generate VS solution from CMake.
+- Git repository initialized at `source/repos/exchange_parse` (not user home).
+
+### System dependencies (not fetched)
+
+| Dep | Notes |
+|-----|--------|
+| OpenSSL ≥ 3.0 | `libssl-dev` (Ubuntu) / vcpkg `openssl` (Windows) |
+| zstd | `libzstd-dev` (Ubuntu) / vcpkg `zstd` (Windows) |
+| CMake ≥ 3.24 | required by databento-cpp |
+| C++17+ | project uses C++20 |
+
+Header-only deps (`nlohmann_json`, `cpp-httplib`, `date`) are pulled by databento’s CMake.
+
+### Build (once deps are present)
+
+```bash
+cmake -S . -B build
+cmake --build build --parallel
+# ./build/exchange_parse   # or build/Debug/exchange_parse.exe on MSVC multi-config
+```
+
+Windows + vcpkg example:
+
+```bash
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
+cmake --build build --config Release --parallel
+```
+
+Live data later: set `DATABENTO_API_KEY` (32-char `db-...`); never commit the key.

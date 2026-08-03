@@ -1,0 +1,32 @@
+{
+    "job_id": "XNAS-20260801-NARBLS5AHM",
+    "files": [
+        {
+            "filename": "condition.json",
+            "size": 122,
+            "hash": "sha256:ce5db37329231c02e6b3535878aa9bb57136d9ebacc1e9fa8db611f5b1e08531",
+            "urls": {
+                "https": "https://api.databento.com/v0/batch/download/3DNRE3T4/XNAS-20260801-NARBLS5AHM/condition.json",
+                "ftp": "ftp://ftp.databento.com/3DNRE3T4/XNAS-20260801-NARBLS5AHM/condition.json"
+            }
+        },
+        {
+            "filename": "metadata.json",
+            "size": 682,
+            "hash": "sha256:d564c5f2032b9e600bb4b50289f88f25653a3ff3fa186da06c05e1d21fa675a5",
+            "urls": {
+                "https": "https://api.databento.com/v0/batch/download/3DNRE3T4/XNAS-20260801-NARBLS5AHM/metadata.json",
+                "ftp": "ftp://ftp.databento.com/3DNRE3T4/XNAS-20260801-NARBLS5AHM/metadata.json"
+            }
+        },
+        {
+            "filename": "xnas-itch-20220610.mbo.csv",
+            "size": 104573,
+            "hash": "sha256:0c4dda1ade08b979fe475ad13639351f63b383efb453471c77309f942664c5fb",
+            "urls": {
+                "https": "https://api.databento.com/v0/batch/download/3DNRE3T4/XNAS-20260801-NARBLS5AHM/xnas-itch-20220610.mbo.csv",
+                "ftp": "ftp://ftp.databento.com/3DNRE3T4/XNAS-20260801-NARBLS5AHM/xnas-itch-20220610.mbo.csv"
+            }
+        }
+    ]
+}
