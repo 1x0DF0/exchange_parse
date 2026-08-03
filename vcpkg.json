@@ -1,0 +1,9 @@
+{
+  "name": "exchange-parse",
+  "version-string": "0.1.0",
+  "description": "Market-data parse / Databento live feed workbench",
+  "dependencies": [
+    "openssl",
+    "zstd"
+  ]
+}

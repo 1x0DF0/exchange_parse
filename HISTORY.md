@@ -58,3 +58,25 @@ cmake --build build --config Release --parallel
 ```
 
 Live data later: set `DATABENTO_API_KEY` (32-char `db-...`); never commit the key.
+
+## 2026-08-03 — First Windows configure attempt (failed) + fix
+
+User ran (in reverse order) from VS 2026 Developer PowerShell:
+
+1. `cmake --build build` → `build is not a directory` (configure never ran)
+2. `CMAKE_TOOLCHAIN_FILE=C:/Users/leoga/vcpkg/...` → path **does not exist**
+3. bare `vcpkg install ...` → VS-bundled vcpkg on PATH is **manifest-only / no classic instance**
+
+Facts on this machine:
+
+| Path | Role |
+|------|------|
+| `C:\vcpkg` | Full classic vcpkg; has `vcpkg.cmake`; OpenSSL already installed; **zstd was not** |
+| `C:\Program Files\Microsoft Visual Studio\18\Community\VC\vcpkg` | VS-bundled, readonly, manifest mode |
+| `C:\Users\leoga\vcpkg` | Does not exist |
+
+Fix committed:
+
+- `vcpkg.json` — declares `openssl` + `zstd` (manifest mode)
+- `CMakePresets.json` — `default` preset → `C:/vcpkg` toolchain + VS 18 2026 generator
+- README — correct command order and `C:\vcpkg\vcpkg.exe` path

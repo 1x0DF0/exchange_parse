@@ -6,18 +6,33 @@ Market-data parse / live feed workbench. Live path targets [Databento](https://d
 
 **CMake + FetchContent** (see `HISTORY.md`). Do not hand-copy databento headers into this tree.
 
-```bash
-# deps: OpenSSL >= 3, zstd, CMake >= 3.24
-cmake -S . -B build
-cmake --build build --parallel
-```
+System deps (OpenSSL ≥ 3, zstd) come from **vcpkg**. This repo has a `vcpkg.json` manifest.
 
-Windows (vcpkg toolchain):
+### Windows (VS 2026 Developer PowerShell)
 
-```bash
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
+There are two vcpkg installs on this machine — use the **classic** one at `C:\vcpkg`, not the bare `vcpkg` on PATH (that is VS’s manifest-only bundle and will error without a correct toolchain).
+
+```powershell
+# 1) deps (once) — classic mode at C:\vcpkg
+C:\vcpkg\vcpkg.exe install openssl:x64-windows zstd:x64-windows
+
+# 2) configure  (must succeed before build)
+cmake --preset default
+# equivalent:
+# cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
+
+# 3) build
 cmake --build build --config Release --parallel
 ```
+
+Or all-in with presets after deps:
+
+```powershell
+cmake --preset default
+cmake --build --preset release
+```
+
+**Order matters:** configure (`-S/-B` or `--preset`) creates `build/`; then `--build`.
 
 ## Layout
 
