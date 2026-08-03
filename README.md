@@ -58,4 +58,23 @@ If Solution Explorer is empty: close VS, delete the repo’s `.vs` folder, open 
 
 ## Secrets
 
-API keys via env (`DATABENTO_API_KEY`). Never commit keys.
+Preferred: repo-root **`.env`** (gitignored):
+
+```text
+DATABENTO_API_KEY=db-your-key-here
+```
+
+```powershell
+copy .env.example .env
+# edit .env with your portal key
+.\build\Release\exchange_parse.exe
+```
+
+The process also accepts a real environment variable (must be set **before** launching the exe):
+
+```powershell
+$env:DATABENTO_API_KEY = "db-..."
+.\build\Release\exchange_parse.exe
+```
+
+Never commit keys. Live datasets (e.g. `GLBX.MDP3`) need a **live license** on the account, not just a free historical key.
