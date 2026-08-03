@@ -32,11 +32,19 @@ cmake --build build --config Release --parallel
 
 ## Visual Studio
 
-Open **`exchange_parse.slnx` at the repo root** (points at CMake-generated projects under `build/`).
+**Prerequisite:** `build/` must exist (`cmake --preset default` once).
 
-Do **not** open `exchange_parse/exchange_parse.vcxproj` alone — that legacy project has no FetchContent include paths → IntelliSense **E1696** (`cannot open source file "databento/..."`).
+Open **one** of these (prefer the first that works):
 
-If `build/` is missing: run `cmake --preset default` first, then open the solution.
+| Open this | Why |
+|-----------|-----|
+| `exchange_parse.sln` | Classic solution — Solution Explorer should list `exchange_parse`, `databento`, … |
+| `build\exchange_parse.slnx` | CMake-generated solution (always correct after configure) |
+| **File → Open → Folder** on the repo root | VS CMake integration via `CMakePresets.json` |
+
+Do **not** open `exchange_parse\exchange_parse.vcxproj` alone (legacy, no databento includes → E1696).
+
+If Solution Explorer is empty: close VS, delete the repo’s `.vs` folder, open `exchange_parse.sln` (not a stale `.slnx`).
 
 ## Layout
 

@@ -111,3 +111,9 @@ Fix:
 
 - Root `exchange_parse.slnx` now references CMake projects under `build/` (includes already wired to `_deps/databento-src/include`, etc.).
 - `main.cpp` cleaned; uses `SetKeyFromEnv()`.
+
+## 2026-08-03 — VS Solution Explorer empty
+
+Root `exchange_parse.slnx` was hand-authored (XML comments + forward-slash paths). VS 2026 loaded an empty solution.
+
+Fix: add classic `exchange_parse.sln` referencing CMake `build\*.vcxproj`; clean root `.slnx` (no comments, backslash paths). Prefer open `exchange_parse.sln` or `build\exchange_parse.slnx`; wipe `.vs` if still empty.
