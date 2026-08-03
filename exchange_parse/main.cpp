@@ -1,13 +1,15 @@
-#include <atomic>
-#include <chrono>
+// Default path: Historical API (uses free $125 data credits).
+// Live GLBX.MDP3 needs a paid exchange live license — credits alone are not enough.
+
+#include <cstdint>
 #include <cstdlib>
 #include <exception>
 #include <fstream>
 #include <iostream>
 #include <string>
-#include <thread>
 
-#include <databento/live.hpp>
+#include <databento/dbn.hpp>
+#include <databento/historical.hpp>
 #include <databento/symbol_map.hpp>
 
 #ifdef _WIN32
@@ -32,11 +34,10 @@ void AttachConsoleIo() {
   freopen_s(&fp, "CONOUT$", "w", stdout);
   freopen_s(&fp, "CONOUT$", "w", stderr);
   freopen_s(&fp, "CONIN$", "r", stdin);
-  SetConsoleTitleW(L"exchange_parse - Databento live");
+  SetConsoleTitleW(L"exchange_parse - Databento historical");
 #endif
   std::ios::sync_with_stdio(true);
   std::cout.setf(std::ios::unitbuf);
-  std::cerr.setf(std::ios::unitbuf);
 }
 
 void OpenLogFile() {
@@ -57,7 +58,6 @@ void OpenLogFile() {
 }
 
 void Say(const std::string& msg) {
-  // Single stream only — writing cout+cerr doubled every line in the console.
   std::cout << msg << std::endl;
   if (g_log) {
     g_log << msg << std::endl;
@@ -79,7 +79,6 @@ std::string Trim(std::string s) {
   return s.substr(i);
 }
 
-// Strip optional surrounding single/double quotes.
 std::string Unquote(std::string s) {
   if (s.size() >= 2) {
     const char a = s.front();
@@ -99,12 +98,10 @@ bool SetProcessEnv(const std::string& key, const std::string& value) {
 #endif
 }
 
-// Minimal dotenv: KEY=VALUE lines, # comments, blank lines ignored.
-// Returns number of vars applied.
 int LoadDotEnvFile(const std::string& path) {
   std::ifstream in(path);
   if (!in) {
-    return -1;  // missing
+    return -1;
   }
   int applied = 0;
   std::string line;
@@ -121,11 +118,10 @@ int LoadDotEnvFile(const std::string& path) {
       continue;
     }
     const std::string key = Trim(line.substr(0, eq));
-    std::string val = Unquote(Trim(line.substr(eq + 1)));
+    const std::string val = Unquote(Trim(line.substr(eq + 1)));
     if (key.empty()) {
       continue;
     }
-    // Do not override a var already set in the real process environment.
     if (const char* existing = std::getenv(key.c_str());
         existing != nullptr && existing[0] != '\0') {
       continue;
@@ -155,14 +151,8 @@ std::string ExeDir() {
 #endif
 }
 
-// Search order: cwd, repo-ish parents, next to the .exe
 void LoadDotEnv() {
-  const char* candidates[] = {
-      ".env",
-      "..\\.env",
-      "..\\..\\.env",
-      "exchange_parse\\.env",
-  };
+  const char* candidates[] = {".env", "..\\.env", "..\\..\\.env", "exchange_parse\\.env"};
   for (const char* rel : candidates) {
     const int n = LoadDotEnvFile(rel);
     if (n >= 0) {
@@ -180,13 +170,13 @@ void LoadDotEnv() {
       return;
     }
   }
-  Say("no .env file found (checked cwd / parents / next to exe)");
+  Say("no .env file found");
 }
 
 void PauseExit(int code) {
   Say(std::string("exit code ") + std::to_string(code));
-  const char* headless = std::getenv("EXCHANGE_PARSE_HEADLESS");
-  if (headless != nullptr && headless[0] != '\0') {
+  if (const char* headless = std::getenv("EXCHANGE_PARSE_HEADLESS");
+      headless != nullptr && headless[0] != '\0') {
     return;
   }
   Say("press Enter to close...");
@@ -198,21 +188,15 @@ void PauseExit(int code) {
 int main() {
   AttachConsoleIo();
   OpenLogFile();
-  Say("=== exchange_parse boot ===");
+  Say("=== exchange_parse boot (HISTORICAL) ===");
+  Say("Free credits cover historical usage. Live CME needs a paid live license.");
   LoadDotEnv();
 
   int code = 0;
   try {
     const char* key_env = std::getenv("DATABENTO_API_KEY");
     if (key_env == nullptr || key_env[0] == '\0') {
-      Say("FATAL: DATABENTO_API_KEY is not set.");
-      Say("Create a file at the repo root:");
-      Say("  C:\\Users\\leoga\\source\\repos\\exchange_parse\\.env");
-      Say("containing one line:");
-      Say("  DATABENTO_API_KEY=db-your-key-here");
-      Say("Or in PowerShell BEFORE the exe (order matters):");
-      Say("  $env:DATABENTO_API_KEY = \"db-...\"");
-      Say("  .\\build\\Release\\exchange_parse.exe");
+      Say("FATAL: DATABENTO_API_KEY not set. Put it in repo-root .env");
       code = 1;
       PauseExit(code);
       return code;
@@ -221,56 +205,38 @@ int main() {
         std::to_string(std::string(key_env).size()) + ", prefix=" +
         std::string(key_env).substr(0, 3) + "...)");
 
-    PitSymbolMap symbol_mappings;
-    std::atomic<std::uint64_t> trade_count{0};
-    std::atomic<std::uint64_t> record_count{0};
+    // Small window of ES + NQ trades — burns a little of free historical credit.
+    // Dates are liquid session samples from Databento's own quickstart.
+    const std::string dataset = "GLBX.MDP3";
+    const std::string start = "2022-06-10T14:30";
+    const std::string end = "2022-06-10T14:40";
 
-    Say("Connecting to GLBX.MDP3 live gateway...");
-    auto client = LiveBuilder{}
-                      .SetKeyFromEnv()
-                      .SetDataset("GLBX.MDP3")
-                      .BuildThreaded();
-    Say(std::string("Connected. gateway=") + client.Gateway() +
-        " port=" + std::to_string(client.Port()) +
-        " session_id=" + std::to_string(client.SessionId()));
+    Say("Building Historical client...");
+    auto client = Historical::Builder().SetKeyFromEnv().Build();
 
-    auto on_record = [&](const Record& rec) {
-      record_count.fetch_add(1, std::memory_order_relaxed);
-      symbol_mappings.OnRecord(rec);
+    Say(std::string("TimeseriesGetRange ") + dataset + " " + start + " .. " + end +
+        " symbols=ESM2,NQZ2 schema=Trades");
+    auto store = client.TimeseriesGetRange(dataset, {start, end}, {"ESM2", "NQZ2"},
+                                           Schema::Trades);
 
-      if (const auto* trade = rec.GetIf<TradeMsg>()) {
-        const auto n = trade_count.fetch_add(1, std::memory_order_relaxed) + 1;
-        Say(std::string("[") + std::to_string(n) + "] trade " +
-            symbol_mappings[trade->hd.instrument_id]);
-        std::cout << *trade << std::endl;
-      } else if (const auto* map = rec.GetIf<SymbolMappingMsg>()) {
-        std::cout << "symbol map: " << *map << std::endl;
-      } else if (const auto* sys = rec.GetIf<SystemMsg>()) {
-        std::cout << "system: " << *sys << std::endl;
-      } else if (const auto* err = rec.GetIf<ErrorMsg>()) {
-        Say("error msg from gateway");
-        std::cerr << *err << std::endl;
+    auto symbol_map = store.GetMetadata().CreateSymbolMap();
+    std::uint64_t n = 0;
+    constexpr std::uint64_t kPrintLimit = 20;
+
+    while (const Record* record = store.NextRecord()) {
+      const auto& trade = record->Get<TradeMsg>();
+      ++n;
+      if (n <= kPrintLimit) {
+        std::cout << "[" << n << "] " << symbol_map.At(trade) << " : " << trade
+                  << std::endl;
       }
-      return KeepGoing::Continue;
-    };
+    }
 
-    auto on_exception = [](const std::exception& ex) {
-      Say(std::string("live exception: ") + ex.what());
-      return LiveThreaded::ExceptionAction::Stop;
-    };
-
-    Say("Subscribe ES.FUT parent trades...");
-    client.Subscribe({"ES.FUT"}, Schema::Trades, SType::Parent);
-    client.Start(/*metadata*/ nullptr, on_record, on_exception);
-
-    constexpr int kSeconds = 15;
-    Say(std::string("Streaming for ") + std::to_string(kSeconds) + "s...");
-    std::this_thread::sleep_for(std::chrono::seconds{kSeconds});
-
-    Say(std::string("Done. records=") + std::to_string(record_count.load()) +
-        " trades=" + std::to_string(trade_count.load()));
-    if (record_count.load() == 0) {
-      Say("No records. Check live license for GLBX.MDP3, market hours, key perms.");
+    Say(std::string("Done. trades_read=") + std::to_string(n) +
+        (n > kPrintLimit ? " (printed first " + std::to_string(kPrintLimit) + " only)"
+                         : ""));
+    if (n == 0) {
+      Say("No trades in range — check key, credits, or symbol/date.");
       code = 2;
     }
   } catch (const std::exception& ex) {
