@@ -1,7 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Opens the CMake-generated VS projects (FetchContent include paths + databento.lib).
+  Do NOT open exchange_parse/exchange_parse.vcxproj directly — that legacy project has no databento includes (E1696).
+
+  After a clean clone:  cmake --preset default
+  Then open this file (or build/exchange_parse.slnx).
+-->
 <Solution>
   <Configurations>
-    <Platform Name="x64" />
-    <Platform Name="x86" />
+    <BuildType Name="Debug"/>
+    <BuildType Name="Release"/>
+    <BuildType Name="MinSizeRel"/>
+    <BuildType Name="RelWithDebInfo"/>
+    <Platform Name="x64"/>
   </Configurations>
-  <Project Path="exchange_parse/exchange_parse.vcxproj" />
+  <Project Path="build/ALL_BUILD.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="c4af5344-885c-3715-b3ce-73b79c7fcc72" DefaultStartup="true">
+    <BuildDependency Project="build/ZERO_CHECK.vcxproj"/>
+    <BuildDependency Project="build/_deps/databento-build/databento.vcxproj"/>
+    <BuildDependency Project="build/exchange_parse.vcxproj"/>
+  </Project>
+  <Project Path="build/ZERO_CHECK.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="d53ee148-02d6-3f92-8b65-6d4b3a88fe51"/>
+  <Project Path="build/_deps/databento-build/databento.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="5799da16-ba20-30a9-99d9-b4de355e45b5">
+    <BuildDependency Project="build/ZERO_CHECK.vcxproj"/>
+  </Project>
+  <Project Path="build/exchange_parse.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="5f82e8e3-0e8f-39b3-8670-5160764e27df">
+    <BuildDependency Project="build/ZERO_CHECK.vcxproj"/>
+    <BuildDependency Project="build/_deps/databento-build/databento.vcxproj"/>
+  </Project>
 </Solution>

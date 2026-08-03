@@ -100,3 +100,14 @@ cmake --build build --config Release --parallel
 → build\Release\exchange_parse.exe
 → build\lib\RelWithDebInfo\Release\databento.lib
 ```
+
+## 2026-08-03 — VS IntelliSense E1696 (cannot open databento headers)
+
+Cause: root `exchange_parse.slnx` loaded the **legacy** `exchange_parse/exchange_parse.vcxproj`, which has no `AdditionalIncludeDirectories` for FetchContent headers. Cascade: every `databento::` symbol undefined.
+
+Also real syntax bug in `main.cpp`: string literal split across lines (`<< '\n'` written as broken quotes) → E0008.
+
+Fix:
+
+- Root `exchange_parse.slnx` now references CMake projects under `build/` (includes already wired to `_deps/databento-src/include`, etc.).
+- `main.cpp` cleaned; uses `SetKeyFromEnv()`.
