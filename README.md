@@ -13,26 +13,22 @@ System deps (OpenSSL ≥ 3, zstd) come from **vcpkg**. This repo has a `vcpkg.js
 There are two vcpkg installs on this machine — use the **classic** one at `C:\vcpkg`, not the bare `vcpkg` on PATH (that is VS’s manifest-only bundle and will error without a correct toolchain).
 
 ```powershell
-# 1) deps (once) — classic mode at C:\vcpkg
-C:\vcpkg\vcpkg.exe install openssl:x64-windows zstd:x64-windows
+# 0) if configure complains about generator platform, wipe cache once:
+#    Remove-Item -Recurse -Force build
 
-# 2) configure  (must succeed before build)
+# 1) deps (once) — manifest mode: NO package names on the CLI
+C:\vcpkg\vcpkg.exe install --triplet x64-windows
+
+# 2) configure  (also installs manifest deps via toolchain)
 cmake --preset default
-# equivalent:
-# cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
 
 # 3) build
 cmake --build build --config Release --parallel
+# → build\Release\exchange_parse.exe
 ```
 
-Or all-in with presets after deps:
-
-```powershell
-cmake --preset default
-cmake --build --preset release
-```
-
-**Order matters:** configure (`-S/-B` or `--preset`) creates `build/`; then `--build`.
+**Order matters:** configure creates `build/`; then `--build`.  
+**Manifest mode:** with `vcpkg.json` present, do not pass `openssl:x64-windows` etc. to `vcpkg install`.
 
 ## Layout
 

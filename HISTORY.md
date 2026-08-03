@@ -80,3 +80,23 @@ Fix committed:
 - `vcpkg.json` — declares `openssl` + `zstd` (manifest mode)
 - `CMakePresets.json` — `default` preset → `C:/vcpkg` toolchain + VS 18 2026 generator
 - README — correct command order and `C:\vcpkg\vcpkg.exe` path
+
+## 2026-08-03 — First successful Windows build
+
+Root causes of follow-up failures:
+
+1. **Manifest mode** (because `vcpkg.json` exists): `vcpkg install openssl:x64-windows ...` is illegal. Use:
+   - `C:\vcpkg\vcpkg.exe install --triplet x64-windows` (no package names), or
+   - let CMake’s toolchain run `vcpkg install` during configure.
+2. **Stale `build/`**: prior configure without `architecture x64` → preset platform mismatch. Wipe `build/` then reconfigure.
+3. **`ALL_BUILD.vcxproj` missing**: configure never completed, so build had nothing to build.
+
+Verified (via `powershell.exe` from WSL):
+
+```
+C:\vcpkg\vcpkg.exe install --triplet x64-windows   # openssl + zstd OK
+cmake --preset default                             # FetchContent databento 0.62.1 OK
+cmake --build build --config Release --parallel
+→ build\Release\exchange_parse.exe
+→ build\lib\RelWithDebInfo\Release\databento.lib
+```
