@@ -25,4 +25,13 @@ target_link_libraries(exchange_parse PRIVATE databento::databento)
 
 if(WIN32)
   target_compile_definitions(exchange_parse PRIVATE NOMINMAX)
+  # Ensure F5 runs this target's console app, not ALL_BUILD with no useful UI.
+  set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT exchange_parse)
+  # Keep the console open isn't possible via this prop; main() pauses itself.
+  # User must set DATABENTO_API_KEY in Debugging → Environment (process-local).
+  set_target_properties(exchange_parse PROPERTIES
+    VS_DEBUGGER_COMMAND_ARGUMENTS ""
+    # Merge with existing env; user adds DATABENTO_API_KEY in the UI or here:
+    # VS_DEBUGGER_ENVIRONMENT "DATABENTO_API_KEY=db-..."
+  )
 endif()
