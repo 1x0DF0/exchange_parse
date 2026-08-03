@@ -44,3 +44,7 @@ desktop.ini
 .env.*
 *.pem
 secrets/
+
+# vcpkg manifest install trees
+vcpkg_installed/
+**/vcpkg_installed/
