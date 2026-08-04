@@ -19,6 +19,11 @@ FetchContent_MakeAvailable(databento)
 
 add_executable(exchange_parse
   exchange_parse/main.cpp
+  exchange_parse/load_env.cpp
+)
+
+target_include_directories(exchange_parse PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/exchange_parse
 )
 
 target_link_libraries(exchange_parse PRIVATE databento::databento)
